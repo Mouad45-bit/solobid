@@ -61,7 +61,7 @@ Only one person edits a given notebook at a time.
 
 ## Conventions
 
-- **Language:** English for documentation and commits, French for code comments.
+- **Language:** English for commits and GitHub documentation. French for the notebooks, the Kaggle pages and all code comments.
 - **Commits:** `type(us-xx-yy): description`, for example `docs(us-01-01): add README and conventions`. Common types: `feat`, `fix`, `docs`, `refactor`, `chore`.
 - **Random seed:** `42` everywhere.
 - **File names:** lowercase; notebooks are numbered in execution order.
