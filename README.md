@@ -39,11 +39,17 @@ python scripts/fetch_ted_data.py
 
 | Notebook | Content | Epics |
 |---|---|---|
-| `01-solobid-exploration` | Data collection, linking, go / no-go decision, exploration | EPIC-01, EPIC-02 |
-| `02-solobid-pretraitement` | Preprocessing, versions V0 to V4 | EPIC-03 |
-| `03-solobid-modelisation` | Models, evaluation, interpretation | EPIC-04, EPIC-05 |
+| [`01-solobid-exploration`](https://www.kaggle.com/code/mouadfekkak/01-solobid-exploration) | Data collection, linking, go / no-go decision, exploration | EPIC-01, EPIC-02 |
+| [`02-solobid-pretraitement`](https://www.kaggle.com/code/mouadfekkak/02-solobid-pretraitement) | Preprocessing, versions V0 to V4 | EPIC-03 |
+| [`03-solobid-modelisation`](https://www.kaggle.com/code/mouadfekkak/03-solobid-modelisation) | Models, evaluation, interpretation | EPIC-04, EPIC-05 |
 
 They run in this order: each notebook reads the output of the previous one.
+
+Each notebook has its own folder in `notebooks/`, with a `kernel-metadata.json` file that lists its Kaggle inputs. To publish a notebook and run it on Kaggle:
+
+```
+kaggle kernels push -p notebooks/01-solobid-exploration
+```
 
 ## Workflow
 
@@ -55,7 +61,7 @@ Only one person edits a given notebook at a time.
 
 ## Conventions
 
-- **Language:** English for documentation and commits.
+- **Language:** English for documentation and commits, French for code comments.
 - **Commits:** `type(us-xx-yy): description`, for example `docs(us-01-01): add README and conventions`. Common types: `feat`, `fix`, `docs`, `refactor`, `chore`.
 - **Random seed:** `42` everywhere.
 - **File names:** lowercase; notebooks are numbered in execution order.

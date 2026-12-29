@@ -1,0 +1,18 @@
+{
+  "id": "mouadfekkak/02-solobid-pretraitement",
+  "title": "02-solobid-pretraitement",
+  "code_file": "02-solobid-pretraitement.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "mouadfekkak/solobid-ted-france-2022"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "mouadfekkak/01-solobid-exploration"
+  ],
+  "model_sources": []
+}

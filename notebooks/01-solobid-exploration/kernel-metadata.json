@@ -1,0 +1,16 @@
+{
+  "id": "mouadfekkak/01-solobid-exploration",
+  "title": "01-solobid-exploration",
+  "code_file": "01-solobid-exploration.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": false,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "mouadfekkak/solobid-ted-france-2022"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
