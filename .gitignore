@@ -1,0 +1,24 @@
+# Data and generated files (stored on Kaggle)
+data/
+outputs/
+*.csv
+*.zip
+*.parquet
+
+# Secrets
+.env
+kaggle.json
+access_token*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Editors and system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
