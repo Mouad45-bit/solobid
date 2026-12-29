@@ -27,7 +27,13 @@ European public procurement notices (TED, CSV format), limited to France:
 
 Source: [European Commission, TED CSV](https://data.europa.eu/data/datasets/ted-csv?locale=en), licence CC BY 4.0.
 
-Data files are stored on Kaggle, never in this repository.
+Data files are stored on Kaggle, never in this repository: [SoloBid - TED France 2022](https://www.kaggle.com/datasets/mouadfekkak/solobid-ted-france-2022).
+
+To rebuild them from the official source (about 190 MB to download):
+
+```
+python scripts/fetch_ted_data.py
+```
 
 ## Notebooks
 
