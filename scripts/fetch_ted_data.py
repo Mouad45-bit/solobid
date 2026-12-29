@@ -1,10 +1,10 @@
-"""Download the TED notices used by SoloBid and keep only France (US-01-02).
+"""Télécharge les avis TED utilisés par SoloBid et garde seulement la France (US-01-02).
 
-Usage, from the project root:
+Utilisation, depuis la racine du projet :
     python scripts/fetch_ted_data.py
 
-The archives go to data/raw/ and the filtered files to data/france/.
-Only the Python standard library is needed.
+Les archives vont dans data/raw/ et les fichiers filtrés dans data/france/.
+Seule la bibliothèque standard de Python est nécessaire.
 """
 
 import csv
@@ -21,10 +21,10 @@ FRANCE = DATA / "france"
 STORE = "https://data.europa.eu/api/hub/store/data"
 CODEBOOK_URL = "https://data.europa.eu/data-management/store/file/01M6JY0J9Z04X8DWQS2XVES9YX/download/"
 
-# Output file -> official archive.
-# cfc = contract notices (calls for competition), can = contract award notices.
-# Contract notices also cover the previous year: a contract awarded in 2022
-# may have been announced in 2021.
+# Fichier produit -> archive officielle.
+# cfc = annonces (avis de marché), can = attributions (résultats des marchés).
+# Les annonces couvrent aussi l'année précédente : un marché attribué en 2022
+# a pu être annoncé en 2021.
 SOURCES = {
     "fr_cfc_2021.csv": "ted-contract-notices-2021.zip",
     "fr_cfc_2022.csv": "ted-contract-notices-2022.zip",
@@ -33,7 +33,7 @@ SOURCES = {
 
 
 def download(url, target):
-    """Download a file once. A partial download never gets the final name."""
+    """Télécharge un fichier une seule fois. Un téléchargement interrompu ne prend jamais le nom final."""
     if target.exists():
         print(f"{target.name}: already downloaded")
         return
@@ -45,7 +45,7 @@ def download(url, target):
 
 
 def keep_france(archive, target):
-    """Copy the header and the French rows, leaving every value unchanged."""
+    """Copie l'en-tête et les lignes françaises, sans modifier aucune valeur."""
     total = kept = 0
     with zipfile.ZipFile(archive) as zipped:
         members = [name for name in zipped.namelist() if name.lower().endswith(".csv")]
@@ -62,9 +62,11 @@ def keep_france(archive, target):
             country = header.index("ISO_COUNTRY_CODE")
             writer.writerow(header)
             for row in reader:
+                # Une ligne incomplète décalerait les colonnes : on préfère s'arrêter
                 if len(row) != len(header):
                     raise ValueError(f"{archive.name}: malformed row near line {reader.line_num}")
                 total += 1
+                # On garde un avis si l'acheteur est en France
                 if row[country] == "FR":
                     writer.writerow(row)
                     kept += 1
@@ -72,7 +74,7 @@ def keep_france(archive, target):
 
 
 def main():
-    csv.field_size_limit(10_000_000)  # some text fields are very long
+    csv.field_size_limit(10_000_000)  # certains champs de texte sont très longs
     RAW.mkdir(parents=True, exist_ok=True)
     FRANCE.mkdir(parents=True, exist_ok=True)
 
