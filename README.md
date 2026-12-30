@@ -18,6 +18,15 @@ Preprocessing is the heart of the project. The same model is trained on five ver
 | V3 | Missing values imputed |
 | V4 | New features |
 
+## Results
+
+- **Final model:** a random forest trained on V4. Average Precision on the test set: **0.367**, against 0.233 for a random ranking.
+- **Usefulness:** among the 10% of lots ranked as most at risk, **46 out of 100** received a single bid, against 23 when drawing at random.
+- **Preprocessing:** the gains are measurable but modest. Standardising town names mostly helps logistic regression; the new features mostly help the decision tree.
+- **Limits:** about 7 alerts out of 10 are false at the chosen threshold, so the ranking is more useful than the alerts.
+
+The full summary is in the [report](report/rapport-solobid.pdf) (in French, 6 pages).
+
 ## Data
 
 European public procurement notices (TED, CSV format), limited to France:
@@ -49,6 +58,14 @@ Each notebook has its own folder in `notebooks/`, with a `kernel-metadata.json` 
 
 ```
 kaggle kernels push -p notebooks/01-solobid-exploration
+```
+
+## Report
+
+The LaTeX source and its figures are in `report/`. To rebuild the PDF, run this command twice from that folder:
+
+```
+pdflatex rapport-solobid.tex
 ```
 
 ## Workflow

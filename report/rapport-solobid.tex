@@ -1,0 +1,220 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\definecolor{bleu}{HTML}{1F5FAE}
+\definecolor{fond}{HTML}{EAF2FC}
+\hypersetup{colorlinks=true, urlcolor=bleu, linkcolor=black,
+  pdftitle={SoloBid : prédire les marchés publics à offre unique},
+  pdfauthor={FEKKAK Mouad, DRISSI Marwane}}
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\frenchsetup{StandardItemLabels=true}
+
+% Encadré pour les idées à retenir
+\newcommand{\retenir}[1]{\par\medskip\noindent\colorbox{fond}{\parbox{\dimexpr\linewidth-2\fboxsep}{\textbf{À retenir.} #1}}\par\medskip}
+
+\begin{document}
+
+% ---------- En-tête ----------
+\begin{center}
+  {\small EMSI Rabat \textperiodcentered{} 5\ieme{} année DDSI 3 \textperiodcentered{} Data Mining \textperiodcentered{} 2026--2027}\\[10pt]
+  {\LARGE\bfseries\color{bleu} SoloBid}\\[4pt]
+  {\Large Prédire les marchés publics à offre unique}\\[12pt]
+  \begin{tabular}{r@{ : }l}
+    \textbf{Binôme}    & FEKKAK Mouad et DRISSI Marwane\\
+    \textbf{Encadrant} & M. LYAZIDI Achraf
+  \end{tabular}
+\end{center}
+\vspace{2pt}\hrule\vspace{8pt}
+
+\noindent\textbf{Résumé.} En France, près d'un lot de marché public sur quatre ne reçoit qu'une seule offre, d'après nos données. Dans ce cas, l'acheteur ne peut pas comparer. SoloBid cherche à repérer ces lots \emph{dès la publication de l'annonce}. Nous avons nettoyé les données étape par étape, en mesurant l'effet de chaque étape, puis comparé plusieurs modèles. Le modèle final, une forêt aléatoire, ne prédit pas avec certitude, mais il classe utilement les lots : parmi les 10~\% les plus suspects, 46 sur 100 ont une offre unique, contre 23 en tirant au sort.
+
+% ---------- 1 ----------
+\section{Le problème et les données}
+
+\textbf{La question.} Peut-on savoir, avant de connaître le résultat, si un lot risque de ne recevoir qu'une seule offre ? Le modèle ne doit donc utiliser que les informations de l'annonce. Le gagnant, le prix final et le nombre d'offres sont interdits : ce serait donner les réponses avant l'examen.
+
+\textbf{Les données.} Nous utilisons TED, le journal officiel des marchés publics européens, pour la France. Les annonces (2021 et 2022) décrivent le marché ; les attributions (2022) donnent le nombre d'offres reçues. Nous avons relié les deux :
+
+\begin{center}
+\begin{tabular}{lr}
+  \toprule
+  Avis d'attribution reliés à leur annonce & 87,5~\%\\
+  Lots exploitables & 65\,381\\
+  Lots à offre unique & 15\,049 (23~\%)\\
+  Variables gardées, sur 64 colonnes de l'annonce & 17\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Apprentissage et test.} Nous gardons 52\,112 lots pour apprendre et mettons 13\,269 lots de côté pour l'évaluation finale. Tous les lots d'un même avis restent du même côté, car ils se ressemblent beaucoup.
+
+\textbf{Premier constat.} Le secteur fait une grande différence (figure~\ref{fig:secteurs}) : environ 44 lots sur 100 n'ont qu'une offre dans la santé et l'action sociale, contre 10 sur 100 en architecture et ingénierie.
+
+\begin{figure}[!h]
+  \centering
+  \includegraphics[width=\linewidth]{01_taux_secteurs}
+  \caption{Part de lots à offre unique selon le secteur (données d'apprentissage).}
+  \label{fig:secteurs}
+\end{figure}
+
+% ---------- 2 ----------
+\section{Le prétraitement, étape par étape}
+
+C'est le cœur du projet. Au lieu de tout nettoyer d'un coup, nous avons construit \textbf{cinq versions des données}. Chacune ajoute un seul traitement à la précédente : on sait ainsi ce que rapporte chaque étape.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}>{\bfseries}l>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{4.1cm}@{}}
+  \toprule
+  & \textbf{Problème trouvé} & \textbf{Notre solution} & \textbf{Effet sur les données}\\
+  \midrule
+  V0 & -- & Données presque brutes, pour servir de point de comparaison & 12 variables\\
+  V1 & \og Paris \fg, \og PARIS \fg{} et \og Paris Cedex 12 \fg{} sont lus comme trois villes & Une seule écriture par ville & 3\,905 $\rightarrow$ 2\,367 villes\\
+  V2 & Des montants de quelques centimes à 3~milliards d'euros & Logarithme : il resserre les écarts et conserve l'ordre & 3,25 milliards $\rightarrow$ 9,5\\
+  V3 & Le montant manque pour 59~\% des lots & Vraie valeur trouvée ailleurs dans l'annonce, sinon médiane, avec un signalement & 59~\% $\rightarrow$ 47~\% de montants absents\\
+  V4 & Des dates et des codes peu utiles tels quels & Nouvelles variables : secteur, délai de réponse, mois, poids du prix, critère de choix & 14 $\rightarrow$ 20 variables\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Trois choix à souligner.}
+\begin{itemize}
+  \item \textbf{Une vraie valeur vaut mieux qu'une estimation.} Dans les données d'apprentissage, 6\,129 montants absents ont été retrouvés dans une autre colonne de la base. Sans eux, remplacer les cases vides par la médiane n'améliorait pas la note.
+  \item \textbf{Une règle logique avant une statistique.} Quand le prix est le seul critère, il compte forcément pour 100~\% de la note. Nous écrivons donc 100 au lieu d'estimer.
+  \item \textbf{Aucune fuite de données.} Les médianes, les échelles et les catégories sont apprises sur l'apprentissage seulement. Nous l'avons vérifié en remplissant le test de valeurs absurdes : rien ne change.
+\end{itemize}
+
+\textbf{Comment mesurer l'effet ?} Le modèle donne un score à chaque lot, ce qui permet de les classer. La note utilisée, l'\emph{Average Precision} (AP), est haute quand les vraies offres uniques sont en tête du classement. Le hasard obtient 0,23 et un classement parfait 1. Chaque version est notée par \emph{validation croisée} : on apprend sur deux tiers des données d'apprentissage, on note sur le dernier tiers, et on recommence trois fois.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{03_progression}
+  \caption{Note obtenue avec chaque version des données, pour deux modèles inchangés.}
+  \label{fig:progression}
+\end{figure}
+
+\textbf{Ce que montre la figure~\ref{fig:progression}.} Les deux modèles progressent, mais pas grâce à la même étape :
+\begin{itemize}
+  \item la \textbf{régression logistique}, qui additionne des points, profite surtout de V1 : de 0,325 à 0,330, puis 0,332 avec V4 ;
+  \item l'\textbf{arbre de décision}, qui pose des questions à la suite, profite surtout de V4 : de 0,264 à 0,277.
+\end{itemize}
+Ces gains restent modestes : ils sont du même ordre que la variation de la note d'une part à l'autre, ou plus petits. Ce sont des tendances, pas des preuves.
+
+\retenir{L'effet d'un prétraitement dépend du modèle. Uniformiser les villes aide surtout la régression ; créer de nouvelles variables aide surtout l'arbre.}
+
+% ---------- 3 ----------
+\section{Les résultats}
+
+\subsection{Le choix du modèle}
+Sur V4, nous avons comparé trois modèles avec trois réglages chacun, toujours sans toucher au test.
+
+\begin{center}
+\begin{tabular}{lcl}
+  \toprule
+  \textbf{Modèle (meilleur réglage)} & \textbf{AP} & \textbf{Facilité d'explication}\\
+  \midrule
+  \textbf{Forêt aléatoire} & \textbf{0,361} & plus faible : moyenne de 100 arbres\\
+  Régression logistique & 0,334 & bonne : un poids par variable\\
+  Arbre de décision & 0,287 & très bonne : des questions lisibles\\
+  \emph{Hasard} & \emph{0,230} & --\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+La \textbf{forêt aléatoire} (hors cours) fait la moyenne de nombreux arbres, tous un peu différents. Elle est première dans les trois parts de la validation croisée. Nous gardons un réglage presque aussi bon (0,360), mais qui apprend moins par cœur.
+
+\textbf{Le seuil d'alerte.} Au seuil habituel de 0,50, la forêt ne trouve que 2~\% des offres uniques, car elles sont minoritaires. En l'abaissant à 0,21, elle en trouve 72~\% en validation croisée.
+
+\subsection{L'évaluation finale}
+Une fois tous les choix figés, nous avons évalué le modèle sur les 13\,269 lots de test (figure~\ref{fig:test}).
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=.9\linewidth, trim=0 0 434bp 0, clip]{03_test}
+  \caption{Les réponses du modèle au seuil choisi, sur les lots de test.}
+  \label{fig:test}
+\end{figure}
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=.9\linewidth, trim=436bp 0 0 0, clip]{03_test}
+  \caption{L'intérêt de suivre le classement du modèle, sur les lots de test.}
+  \label{fig:classement}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Le modèle tient sur des lots nouveaux} : 0,367 sur le test, contre 0,360 en validation croisée et 0,233 au hasard.
+  \item \textbf{Il trouve 74~\% des offres uniques}, mais environ 7 alertes sur 10 sont fausses. Il ne peut donc pas servir d'alarme automatique.
+  \item \textbf{Son classement est utile} : parmi les 10~\% de lots les plus suspects, 46 sur 100 ont une offre unique, contre 23 en tirant au sort (figure~\ref{fig:classement}).
+\end{itemize}
+
+\textbf{Pourquoi pas le pourcentage de bonnes réponses ?} Un modèle qui répond toujours \og plusieurs offres \fg{} a raison dans 77~\% des cas, sans jamais trouver une seule offre unique. Cette mesure est donc trompeuse ici.
+
+\subsection{Ce que le modèle a appris}
+Pour chaque information, nous mélangeons ses valeurs entre les lots et regardons si la note baisse (figure~\ref{fig:importance}). \textbf{Ce qu'on achète compte environ dix fois plus que toute autre information.} Le montant, la durée, le délai et le mois n'aident presque pas la forêt : cela explique le faible effet de V2 et de V3.
+
+\begin{figure}[!ht]
+  \centering
+  \includegraphics[width=\linewidth]{03_importance}
+  \caption{Baisse de la note quand on mélange une information (jeu de test).}
+  \label{fig:importance}
+\end{figure}
+
+% ---------- 4 ----------
+\clearpage
+\section{L'utilité du projet}
+
+\textbf{Pour un contrôleur.} Il ne peut pas tout vérifier. S'il a le temps de regarder 1\,326 lots, soit 10~\% du test :
+
+\begin{center}
+\begin{tabular}{lc}
+  \toprule
+  \textbf{Méthode} & \textbf{Offres uniques trouvées}\\
+  \midrule
+  Tirage au sort & 309\\
+  \textbf{Classement SoloBid} & \textbf{611}\\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Le projet produit pour cela une liste, \texttt{lots\_a\_controler.csv}, qui classe les lots avec leur score, l'acheteur, le secteur et le lien vers l'annonce.
+
+\textbf{Pour un acheteur public.} Une annonce mal classée peut être revue avant la date limite, par exemple en allongeant le délai ou en la diffusant davantage.
+
+\textbf{Pour un citoyen ou un journaliste.} Les données sont publiques et toute la méthode est reproductible.
+
+\retenir{SoloBid ne remplace pas le contrôleur : il lui dit par où commencer, et le rend deux fois plus efficace qu'un tirage au sort.}
+
+% ---------- 5 ----------
+\section{Limites et conclusion}
+
+\begin{itemize}
+  \item \textbf{Une offre unique n'est pas une preuve de fraude.} Le produit peut être très spécialisé, ou les fournisseurs peu nombreux. Le modèle signale un manque de concurrence probable, rien de plus.
+  \item \textbf{Il manque des informations}, comme le nombre d'entreprises actives sur le marché. Des lots décrits de la même façon ont donc des résultats différents, et aucun nettoyage ne peut y remédier.
+  \item \textbf{Les travaux sont mal prédits} : 8~\% seulement de leurs offres uniques sont trouvées en validation croisée.
+  \item \textbf{L'étude porte sur la France et les attributions de 2022.} Le résultat peut changer ailleurs ou une autre année.
+\end{itemize}
+
+\textbf{Conclusion.} L'annonce seule permet de prédire \emph{en partie} les offres uniques. Le prétraitement a rendu les données fiables et comparables, avec un gain modeste mais mesuré ; le choix du modèle a compté davantage. Pour aller plus loin, il faudrait surtout de nouvelles informations : les entreprises déjà gagnantes dans le même secteur et la même région, ou le texte des annonces.
+
+\bigskip\hrule\medskip
+{\small\noindent\textbf{Liens.}
+Notebooks Kaggle :
+\href{https://www.kaggle.com/code/mouadfekkak/01-solobid-exploration}{01 Exploration},
+\href{https://www.kaggle.com/code/mouadfekkak/02-solobid-pretraitement}{02 Prétraitement},
+\href{https://www.kaggle.com/code/mouadfekkak/03-solobid-modelisation}{03 Modélisation}\\
+Données : \href{https://www.kaggle.com/datasets/mouadfekkak/solobid-ted-france-2022}{SoloBid -- TED France 2022}, extraites de TED CSV (data.europa.eu, licence CC BY 4.0)}
+
+\end{document}
